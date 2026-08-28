@@ -1,5 +1,5 @@
 # Run state and generated reports stay local
-state/
+state/          # sqlite state and any unparsed mail dumps
 reports/
 data/manual_postings.json
 

@@ -12,10 +12,11 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urljoin, urlparse
 
 import yaml
 
-from .models import Company
+from .models import Company, Recruiter
 from .sources import HttpClient, build_source
 
 PATTERNS: list[tuple[str, re.Pattern]] = [
@@ -25,6 +26,18 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
     ("smartrecruiters", re.compile(r"(?:jobs|careers)\.smartrecruiters\.com/([A-Za-z0-9_-]+)", re.I)),
     ("workday", re.compile(r"([a-z0-9-]+)\.(wd\d+)\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?([A-Za-z0-9_-]+)", re.I)),
 ]
+
+FEED_LINK = re.compile(
+    r'<link[^>]+type=["\']application/(?:rss|atom)\+xml["\'][^>]*href=["\']([^"\']+)',
+    re.I,
+)
+FEED_HREF = re.compile(r'href=["\']([^"\']*(?:/feed/?|/rss/?|\.rss|jobs?\.xml)[^"\']*)', re.I)
+JSONLD_JOBPOSTING = re.compile(r'"@type"\s*:\s*"JobPosting"', re.I)
+JOBS_LINK = re.compile(
+    r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(?:(?!</a>).){0,120}?'
+    r'(job|career|opportunit|opening|position|current search)',
+    re.I | re.S,
+)
 
 UNSUPPORTED = {
     "icims": re.compile(r"\.icims\.com", re.I),
@@ -39,6 +52,7 @@ UNSUPPORTED = {
 class Discovery:
     slug: str
     company: str
+    checked: list[str] = field(default_factory=list)
     ats: dict[str, Any] = field(default_factory=dict)
     verified: bool = False
     postings: int = 0
@@ -75,6 +89,97 @@ class Discoverer:
         self.client = client
         self.sources_config = sources_config
 
+    # ------------------------------------------------------------- probing
+
+    def _page_candidates(self, url: str, body: str) -> list[dict[str, Any]]:
+        """Everything machine-readable this page offers, best format first."""
+        candidates = _candidates_from(url) + _candidates_from(body)
+        if JSONLD_JOBPOSTING.search(body):
+            candidates.append({"type": "jsonld", "url": url})
+        for pattern in (FEED_LINK, FEED_HREF):
+            for href in pattern.findall(body):
+                feed = urljoin(url, href)
+                entry = {"type": "rss", "url": feed}
+                if entry not in candidates:
+                    candidates.append(entry)
+        return candidates
+
+    def _jobs_pages(self, url: str, body: str, limit: int = 4) -> list[str]:
+        """Links that look like they lead to the openings page."""
+        base = urlparse(url)
+        found: list[str] = []
+        for href, _ in JOBS_LINK.findall(body):
+            absolute = urljoin(url, href.strip())
+            parsed = urlparse(absolute)
+            if parsed.scheme not in ("http", "https"):
+                continue
+            if parsed.netloc and base.netloc and parsed.netloc != base.netloc:
+                continue
+            absolute = absolute.split("#")[0]
+            if absolute.rstrip("/") == url.rstrip("/") or absolute in found:
+                continue
+            found.append(absolute)
+            if len(found) >= limit:
+                break
+        return found
+
+    def _verify(self, owner: Company, candidate: dict[str, Any]) -> int | None:
+        """Call the endpoint. Returns a posting count, or None if it did not work."""
+        probe = Company(name=owner.name, slug=owner.slug, ats=candidate,
+                        hq_city=owner.hq_city, hq_state=owner.hq_state,
+                        careers_url=owner.careers_url)
+        source = build_source(candidate["type"], self.client, self.sources_config)
+        if source is None:
+            return None
+        try:
+            return len(source.fetch(probe))
+        except Exception:
+            return None
+
+    # ----------------------------------------------------------- entrypoints
+
+    def discover_firm(self, firm: Recruiter) -> Discovery:
+        """Search firms publish an openings page, not an ATS. Follow the site."""
+        result = Discovery(slug=firm.slug, company=firm.name)
+        start = firm.jobs_url or firm.url
+        if not start:
+            result.note = "no url in the registry"
+            return result
+        owner = firm.as_board_owner()
+
+        pages = [start]
+        visited: set[str] = set()
+        while pages:
+            page = pages.pop(0)
+            if page in visited or len(visited) > 5:
+                continue
+            visited.add(page)
+            try:
+                final_url, body = self.client.get_text(page)
+            except Exception as exc:
+                result.note = f"could not read {page}: {type(exc).__name__}"
+                continue
+            result.checked.append(final_url)
+            for candidate in self._page_candidates(final_url, body):
+                count = self._verify(owner, candidate)
+                if count:
+                    result.ats = candidate
+                    result.verified = True
+                    result.postings = count
+                    return result
+                if count == 0 and not result.ats:
+                    result.ats = candidate
+                    result.note = "endpoint answered but returned no postings"
+            if page == start:
+                pages.extend(self._jobs_pages(final_url, body))
+
+        if not result.ats and not result.note:
+            result.note = (
+                "nothing machine-readable found - the firm posts in HTML only, or "
+                "does not post at all (typical for retained search)"
+            )
+        return result
+
     def discover(self, company: Company) -> Discovery:
         result = Discovery(slug=company.slug, company=company.name)
         if not company.careers_url:
@@ -85,8 +190,9 @@ class Discoverer:
         except Exception as exc:
             result.note = f"could not read {company.careers_url}: {type(exc).__name__}: {exc}"
             return result
+        result.checked.append(final_url)
 
-        candidates = _candidates_from(final_url) + _candidates_from(body)
+        candidates = self._page_candidates(final_url, body)
         if not candidates:
             for name, pattern in UNSUPPORTED.items():
                 if pattern.search(final_url) or pattern.search(body):

@@ -110,6 +110,17 @@ def parse_posted(value: Any) -> str | None:
             parsed = parsed.replace(tzinfo=timezone.utc)
         return parsed.isoformat(timespec="seconds")
     except ValueError:
+        pass
+    try:  # RSS and email use RFC 822: "Mon, 17 Aug 2026 09:00:00 GMT"
+        from email.utils import parsedate_to_datetime
+
+        parsed = parsedate_to_datetime(text)
+        if parsed is None:
+            return None
+        if not parsed.tzinfo:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.isoformat(timespec="seconds")
+    except (TypeError, ValueError):
         return None
 
 

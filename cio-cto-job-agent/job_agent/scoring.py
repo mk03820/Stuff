@@ -8,6 +8,13 @@ from typing import Any, Iterable
 
 from .models import Company, GeoMatch, Job, ScoredJob
 
+FORTUNE_MENTION = re.compile(r"\bfortune\s*(100|250|500|1000)\b", re.I)
+CONFIDENTIAL_HINTS = re.compile(
+    r"\b(our client|confidential (?:client|search)|client is a|a leading|"
+    r"top-?\s?\d+|retained search|undisclosed)\b", re.I
+)
+RECRUITER_CHANNELS = {"search_firm", "industry_board", "email"}
+
 DIVISIONAL_HINTS = re.compile(
     r"\b(divisional|regional|deputy|associate|assistant|business unit|segment|"
     r"field|interim|acting)\b",
@@ -87,9 +94,9 @@ class Scorer:
             return 0.30, ["1 insurance term in the posting"]
         return 0.0, []
 
-    def score_company(self, company: Company | None) -> tuple[float, list[str]]:
+    def score_company(self, company: Company | None, job: Job | None = None) -> tuple[float, list[str]]:
         if company is None:
-            return self.scoring["unknown_company_score"], ["employer not in the registry"]
+            return self._score_undisclosed_employer(job)
         band_scores = self.scoring["company_scores"]
         if company.fortune_band in band_scores:
             return band_scores[company.fortune_band], [f"Fortune {company.fortune_band}"]
@@ -98,6 +105,33 @@ class Scorer:
             self.scoring["unranked_registry_score"],
             [f"Fortune band '{band}' - not a confirmed Fortune 1000 employer"],
         )
+
+    def _score_undisclosed_employer(self, job: Job | None) -> tuple[float, list[str]]:
+        """An unnamed employer means something different from a search firm.
+
+        A retained search posted as "our client, a Fortune 500 carrier" is the
+        target of this search, not noise - so it gets a floor rather than the
+        unknown-employer score, and the report flags it as undisclosed.
+        """
+        if job is None:
+            return self.scoring["unknown_company_score"], ["employer not in the registry"]
+        haystack = f"{job.company} {job.title} {job.description[:4000]}"
+        if FORTUNE_MENTION.search(haystack):
+            return (
+                self.scoring.get("fortune_mention_score", 0.85),
+                [f"posting names a {FORTUNE_MENTION.search(haystack).group(0)} employer"],
+            )
+        if job.channel in RECRUITER_CHANNELS and CONFIDENTIAL_HINTS.search(haystack):
+            return (
+                self.scoring.get("confidential_client_score", 0.55),
+                [f"confidential client via {job.via or 'a search firm'}"],
+            )
+        if job.channel in RECRUITER_CHANNELS:
+            return (
+                self.scoring.get("confidential_client_score", 0.55) * 0.8,
+                [f"employer not named in the {job.channel.replace('_', ' ')} listing"],
+            )
+        return self.scoring["unknown_company_score"], ["employer not in the registry"]
 
     # ------------------------------------------------------------------ score
 
@@ -110,7 +144,7 @@ class Scorer:
         reasons.extend(title_notes)
         industry_score, industry_notes = self.score_industry(job, company)
         reasons.extend(industry_notes)
-        company_score, company_notes = self.score_company(company)
+        company_score, company_notes = self.score_company(company, job)
         reasons.extend(company_notes)
         geo_score = self.scoring["geo_scores"].get(geo.tier, 0.0)
         reasons.append(geo.label)
@@ -135,6 +169,12 @@ class Scorer:
             flags.append("not clearly the enterprise-level seat")
         if HQ_HINTS.search(job.title):
             reasons.append("enterprise-scope title")
+        if job.via:
+            reasons.append(f"surfaced via {job.via}")
+        if company is None and job.channel in RECRUITER_CHANNELS:
+            flags.append("employer not disclosed - confirm before spending time on it")
+        if job.channel == "email":
+            flags.append("parsed from an email alert - verify the details on the posting")
 
         # Hard disqualifiers
         if title_kind in {"excluded", "none"}:

@@ -28,8 +28,9 @@ jobs:
           key: job-agent-state-${{ github.run_id }}
           restore-keys: job-agent-state-
 
-      - name: Scan the boards
-        run: python -m job_agent run
+      - name: Scan
+        # No IMAP credentials in CI, so the email channel stays out of it.
+        run: python -m job_agent run --channel search_firms industry_boards company_boards manual
 
       - name: Upload the digest
         uses: actions/upload-artifact@v4

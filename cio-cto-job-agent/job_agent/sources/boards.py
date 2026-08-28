@@ -219,9 +219,13 @@ class ManualSource(Source):
                 posted_at=parse_posted(row.get("posted_at")),
                 description=row.get("description", ""),
                 department=row.get("department", ""),
+                via=row.get("via", ""),
+                channel=row.get("channel", "manual"),
             ))
         return jobs
 
+
+from .feeds import JsonLdSource, RssSource  # noqa: E402  (registry needs them)
 
 SOURCE_CLASSES: dict[str, type[Source]] = {
     cls.ats_type: cls
@@ -231,6 +235,8 @@ SOURCE_CLASSES: dict[str, type[Source]] = {
         AshbySource,
         SmartRecruitersSource,
         WorkdaySource,
+        RssSource,
+        JsonLdSource,
     )
 }
 

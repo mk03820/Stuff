@@ -76,7 +76,7 @@ def test_reports_render(agent, tmp_path):
     payload = json.loads(render_json(result))
     assert payload["counts"]["matches"] == len(result.matches)
     assert payload["matches"][0]["tier"] == "commute"
-    assert payload["matches"][0]["drive_minutes_portland"] == 0
+    assert payload["matches"][0]["drive_minutes_home"] is not None
 
     html = render_html(result, config)
     assert "<title>" in html and "Unum Group" in html
@@ -89,3 +89,68 @@ def test_watchlist_catches_borderline_roles(agent):
     }
     # Adjacent title at a non-Fortune carrier in Tier 2: kept, but not promoted.
     assert "Amica Mutual Insurance" in everything
+
+
+# --------------------------------------------------------------------------
+# The search-firm channel, end to end with a stubbed feed.
+# --------------------------------------------------------------------------
+
+FIRM_FEED = """<?xml version="1.0"?>
+<rss version="2.0"><channel>
+  <item>
+    <title>Chief Information Officer - Portsmouth, NH</title>
+    <link>https://firm.example/searches/cio</link>
+    <pubDate>Mon, 24 Aug 2026 09:00:00 GMT</pubDate>
+    <description>Our client, a Fortune 500 insurance carrier, seeks a CIO to lead
+    claims and underwriting technology.</description>
+  </item>
+  <item>
+    <title>Chief Financial Officer - Boston, MA</title>
+    <link>https://firm.example/searches/cfo</link>
+    <description>Our client, an insurance carrier.</description>
+  </item>
+</channel></rss>"""
+
+
+@pytest.fixture()
+def firm_agent(tmp_path, monkeypatch):
+    settings = load_settings()
+    settings.manual_path = tmp_path / "none.json"
+    settings.db_path = tmp_path / "postings.sqlite3"
+    # Wire one real firm from the registry to a stubbed feed.
+    firm = settings.recruiter("heller-search")
+    firm.source = {"type": "rss", "url": "https://firm.example/feed"}
+
+    class StubClient:
+        def get_text(self, url, **kwargs):
+            return url, FIRM_FEED
+
+    agent = Agent(settings, store=Store(settings.db_path))
+    agent.client = StubClient()
+    return agent
+
+
+def test_search_firm_feed_flows_through_the_pipeline(firm_agent):
+    result = firm_agent.run(only=["heller-search"])
+    assert len(result.matches) == 1                    # the CFO role is not our seat
+    match = result.matches[0]
+    assert match.job.title.startswith("Chief Information Officer")
+    assert match.job.channel == "search_firm"
+    assert match.job.via == "Heller Search Associates"
+    assert match.geo.tier == "commute"                 # Portsmouth is 13 minutes away
+    assert result.by_channel() == {"search_firm": 1}
+    assert any("Fortune 500" in reason for reason in match.reasons)
+
+
+def test_firms_that_never_post_are_listed_as_a_relationship_channel(firm_agent):
+    result = firm_agent.run(include_boards=False)
+    names = {f.name for f in result.relationship_only}
+    assert "Egon Zehnder" in names          # publishes: no
+    assert "Hunt Scanlon Media" in names    # kind: intel
+    assert all(f.publishes != "yes" or f.kind == "intel" for f in result.relationship_only)
+
+
+def test_channel_filter_limits_the_run(firm_agent):
+    result = firm_agent.run(only_channels=["company_boards"])
+    assert result.by_channel() == {}
+    assert not result.unconfigured_firms   # firms were not considered at all

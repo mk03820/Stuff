@@ -105,3 +105,69 @@ def test_stale_postings_are_dropped(parts):
     scored = scorer.score(job, resolver.resolve(job.location_raw))
     assert scored.score == 0.0
     assert any("older than" in flag for flag in scored.flags)
+
+
+# --------------------------------------------------------------------------
+# Search-firm channel: retained postings usually do not name the client.
+# --------------------------------------------------------------------------
+
+def build_via_firm(parts, title, company, location, description="", channel="search_firm"):
+    settings, resolver, scorer = parts
+    job = Job(title=title, company=company, location_raw=location, url="https://x",
+              source="rss", description=description, via="Example Search Partners",
+              channel=channel)
+    return scorer.score(job, resolver.resolve(location, scorer.match_company(job)))
+
+
+def test_confidential_retained_search_is_not_buried(parts):
+    settings, _, _ = parts
+    confidential = build_via_firm(
+        parts, "Chief Information Officer", "Confidential",
+        "Boston, MA",
+        "Our client, a leading property and casualty carrier, seeks a CIO.",
+    )
+    anonymous_company_board = build(
+        parts, "Chief Information Officer", "Confidential", "Boston, MA",
+        "Our client, a leading property and casualty carrier, seeks a CIO.",
+    )
+    assert confidential.score >= settings.config["search"]["min_score"]
+    assert confidential.score > anonymous_company_board.score
+    assert any("confidential client" in reason for reason in confidential.reasons)
+
+
+def test_undisclosed_employer_is_flagged_for_verification(parts):
+    scored = build_via_firm(
+        parts, "Chief Technology Officer", "Confidential", "Portsmouth, NH",
+        "Retained search for a specialty insurance carrier.",
+    )
+    assert any("not disclosed" in flag for flag in scored.flags)
+
+
+def test_fortune_mention_in_the_posting_counts_for_the_employer_score(parts):
+    named = build_via_firm(
+        parts, "Chief Information Officer", "Confidential", "Boston, MA",
+        "Our client is a Fortune 500 insurance carrier with a large claims platform.",
+    )
+    vague = build_via_firm(
+        parts, "Chief Information Officer", "Confidential", "Boston, MA",
+        "Our client is an insurance carrier with a large claims platform.",
+    )
+    assert named.company_score > vague.company_score
+    assert any("Fortune 500" in reason for reason in named.reasons)
+
+
+def test_email_sourced_postings_are_flagged_for_verification(parts):
+    scored = build_via_firm(
+        parts, "Chief Information Officer", "Liberty Mutual Insurance", "Boston, MA",
+        "Insurance technology leadership.", channel="email",
+    )
+    assert any("email alert" in flag for flag in scored.flags)
+    assert scored.company is not None       # a named employer still matches the registry
+
+
+def test_a_search_firm_posting_outside_the_region_is_still_dropped(parts):
+    scored = build_via_firm(
+        parts, "Chief Information Officer", "Confidential", "Chicago, IL",
+        "Our client, a Fortune 100 insurance carrier.",
+    )
+    assert scored.score == 0.0

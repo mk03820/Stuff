@@ -1,0 +1,434 @@
+# ---------------------------------------------------------------------------
+# Search firms, insurance-specialist recruiters, industry job boards and
+# executive networks - the channels where CIO/CTO seats actually surface.
+#
+# Read this before trusting it: MOST RETAINED SEARCHES ARE NEVER POSTED. That
+# is what "retained" and "confidential" mean. A big firm may run forty active
+# CIO searches and publish three. So this registry does two jobs:
+#
+#   1. `publishes` tells the agent whether scraping the firm's opportunities
+#      page is worth a request at all.
+#   2. `outreach` marks the firms worth a direct relationship - the ones whose
+#      insurance and technology practices would place a CIO in this region.
+#      `python -m job_agent firms --outreach` prints that call list.
+#
+# kind:
+#   retained-generalist  the big retained firms; publish selectively
+#   retained-tech-exec   specialists in CIO/CTO/technology leadership seats
+#   insurance-specialist recruiters whose whole practice is insurance
+#   industry-board       job boards run by or for the insurance industry
+#   network              paid executive networks that aggregate retained roles
+#   intel                not a job source - reports on searches underway
+#
+# source.type stays `unknown` until `python -m job_agent discover --firms`
+# proves an endpoint (RSS, schema.org JobPosting, or a hosted ATS).
+# ---------------------------------------------------------------------------
+
+meta:
+  updated: "2026-08"
+
+firms:
+  # ===================== INSURANCE-SPECIALIST RECRUITERS =====================
+  - name: The Jacobson Group
+    slug: jacobson
+    kind: insurance-specialist
+    url: https://jacobsononline.com
+    region: national
+    priority: high
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: >-
+      The largest insurance-only talent firm in the US, executive search plus
+      interim. Publishes an active job board. The single highest-value
+      relationship for an insurance CIO/CTO search.
+
+  - name: Capstone Search Group
+    slug: capstone-search
+    kind: insurance-specialist
+    url: https://www.csgrecruiting.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: "Insurance-only recruiting, carrier and broker side; posts openly."
+
+  - name: Oliver James
+    slug: oliver-james
+    kind: insurance-specialist
+    url: https://www.oliverjames.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: "Global insurance/actuarial practice with a US technology desk."
+
+  - name: Selby Jennings
+    slug: selby-jennings
+    kind: insurance-specialist
+    url: https://www.selbyjennings.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+    notes: "Financial services incl. insurance; mostly contingency, posts heavily."
+
+  - name: Smith Hanley Associates
+    slug: smith-hanley
+    kind: insurance-specialist
+    url: https://smithhanley.com
+    region: national
+    priority: low
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+    notes: "Analytics and actuarial; occasional data/technology leadership seats."
+
+  - name: Direct Recruiters Inc.
+    slug: direct-recruiters
+    kind: insurance-specialist
+    url: https://www.directrecruiters.com
+    region: national
+    priority: low
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+
+  # ===================== TECHNOLOGY-EXECUTIVE SPECIALISTS ====================
+  - name: Heller Search Associates
+    slug: heller-search
+    kind: retained-tech-exec
+    url: https://www.hellersearch.com
+    region: national
+    priority: high
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: >-
+      Retained search exclusively for CIO, CTO, CISO and technology executive
+      seats across industries. Publishes current searches. Highest-fit
+      tech-exec firm for this profile.
+
+  - name: The Bowdoin Group
+    slug: bowdoin-group
+    kind: retained-tech-exec
+    url: https://www.bowdoingroup.com
+    region: new-england
+    priority: high
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: >-
+      Boston-based executive search across technology, healthtech and fintech.
+      Regionally the right firm to know for a Tier 1 seat.
+
+  - name: Riviera Partners
+    slug: riviera-partners
+    kind: retained-tech-exec
+    url: https://rivierapartners.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: "Engineering/product leadership; skews tech-company CTO over carrier CIO."
+
+  - name: Sheffield Haworth
+    slug: sheffield-haworth
+    kind: retained-tech-exec
+    url: https://www.sheffieldhaworth.com
+    region: national
+    priority: medium
+    publishes: selectively
+    outreach: yes
+    source: { type: unknown }
+    notes: "Financial services technology leadership, including insurance."
+
+  - name: Daversa Partners
+    slug: daversa
+    kind: retained-tech-exec
+    url: https://daversapartners.com
+    region: national
+    priority: low
+    publishes: no
+    outreach: no
+    source: { type: unknown }
+    notes: "Venture-backed technology leadership; rarely posts, rarely insurance."
+
+  # ======================= RETAINED GENERALIST FIRMS ========================
+  # These run the large-cap insurance CIO searches. They publish a fraction of
+  # what they work on, so treat the scrape as a bonus and the relationship as
+  # the real channel.
+  - name: Korn Ferry
+    slug: korn-ferry
+    kind: retained-generalist
+    url: https://www.kornferry.com
+    region: national
+    priority: high
+    publishes: selectively
+    outreach: yes
+    source: { type: unknown }
+    notes: "Largest search firm; substantial insurance and CIO practices."
+
+  - name: Heidrick & Struggles
+    slug: heidrick
+    kind: retained-generalist
+    url: https://www.heidrick.com
+    region: national
+    priority: high
+    publishes: selectively
+    outreach: yes
+    source: { type: unknown }
+    notes: "Strong financial services and technology officers practices."
+
+  - name: Spencer Stuart
+    slug: spencer-stuart
+    kind: retained-generalist
+    url: https://www.spencerstuart.com
+    region: national
+    priority: high
+    publishes: selectively
+    outreach: yes
+    source: { type: unknown }
+    notes: "Runs many Fortune 500 insurance CIO searches; posts very few."
+
+  - name: Russell Reynolds Associates
+    slug: russell-reynolds
+    kind: retained-generalist
+    url: https://www.russellreynolds.com
+    region: national
+    priority: high
+    publishes: selectively
+    outreach: yes
+    source: { type: unknown }
+
+  - name: Egon Zehnder
+    slug: egon-zehnder
+    kind: retained-generalist
+    url: https://www.egonzehnder.com
+    region: national
+    priority: medium
+    publishes: no
+    outreach: yes
+    source: { type: unknown }
+    notes: "Essentially never posts; relationship-only channel."
+
+  - name: DHR Global
+    slug: dhr-global
+    kind: retained-generalist
+    url: https://www.dhrglobal.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: "Mid-cap retained work; publishes an opportunities page."
+
+  - name: ZRG Partners
+    slug: zrg
+    kind: retained-generalist
+    url: https://zrgpartners.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+
+  - name: Diversified Search Group
+    slug: diversified-search
+    kind: retained-generalist
+    url: https://www.divsearch.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+
+  - name: True Search
+    slug: true-search
+    kind: retained-generalist
+    url: https://truesearch.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+
+  - name: JM Search
+    slug: jm-search
+    kind: retained-generalist
+    url: https://www.jmsearch.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: "PE-backed and mid-market leadership; posts current searches."
+
+  - name: Caldwell
+    slug: caldwell
+    kind: retained-generalist
+    url: https://www.caldwell.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+
+  - name: Boyden
+    slug: boyden
+    kind: retained-generalist
+    url: https://www.boyden.com
+    region: national
+    priority: low
+    publishes: selectively
+    outreach: yes
+    source: { type: unknown }
+
+  - name: Odgers Berndtson
+    slug: odgers
+    kind: retained-generalist
+    url: https://www.odgersberndtson.com
+    region: national
+    priority: low
+    publishes: selectively
+    outreach: yes
+    source: { type: unknown }
+
+  - name: Stanton Chase
+    slug: stanton-chase
+    kind: retained-generalist
+    url: https://www.stantonchase.com
+    region: national
+    priority: low
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+
+  - name: Kingsley Gate
+    slug: kingsley-gate
+    kind: retained-generalist
+    url: https://kingsleygate.com
+    region: national
+    priority: low
+    publishes: selectively
+    outreach: no
+    source: { type: unknown }
+
+  - name: Slayton Search Partners
+    slug: slayton
+    kind: retained-generalist
+    url: https://slaytonsearch.com
+    region: national
+    priority: low
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+
+  - name: Buffkin / Baker
+    slug: buffkin-baker
+    kind: retained-generalist
+    url: https://buffkinbaker.com
+    region: national
+    priority: low
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+
+  - name: Charles Aris
+    slug: charles-aris
+    kind: retained-generalist
+    url: https://www.charlesaris.com
+    region: national
+    priority: low
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+
+  - name: Witt/Kieffer
+    slug: witt-kieffer
+    kind: retained-generalist
+    url: https://www.wittkieffer.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: yes
+    source: { type: unknown }
+    notes: "Healthcare and payer-side leadership - relevant for health plan CIO seats."
+
+  # ========================== INSURANCE JOB BOARDS ==========================
+  - name: GreatInsuranceJobs.com
+    slug: great-insurance-jobs
+    kind: industry-board
+    url: https://www.greatinsurancejobs.com
+    region: national
+    priority: high
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+    notes: "Largest insurance-only job board; carriers post executive seats here."
+
+  - name: iHire Insurance
+    slug: ihire-insurance
+    kind: industry-board
+    url: https://www.ihireinsurance.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+
+  - name: Society for Information Management (SIM) - Boston chapter
+    slug: sim-boston
+    kind: network
+    url: https://www.simnet.org
+    region: new-england
+    priority: medium
+    publishes: no
+    outreach: yes
+    source: { type: unknown }
+    notes: >-
+      Chapter job postings and CIO peer network circulate by email and at
+      events, not on a public board. Join the mail list and let the IMAP
+      ingest catch the postings.
+
+  - name: BlueSteps (AESC)
+    slug: bluesteps
+    kind: network
+    url: https://www.bluesteps.com
+    region: national
+    priority: medium
+    publishes: members-only
+    outreach: yes
+    source: { type: unknown }
+    notes: >-
+      Run by the Association of Executive Search Consultants - the place
+      retained firms look for candidates. Paid membership; the value is being
+      visible to the firms above, not the board itself.
+
+  - name: ExecuNet
+    slug: execunet
+    kind: network
+    url: https://www.execunet.com
+    region: national
+    priority: low
+    publishes: members-only
+    outreach: no
+    source: { type: unknown }
+
+  - name: Hunt Scanlon Media
+    slug: hunt-scanlon
+    kind: intel
+    url: https://huntscanlon.com
+    region: national
+    priority: medium
+    publishes: yes
+    outreach: no
+    source: { type: unknown }
+    notes: >-
+      Not a job board - trade press that reports which firm won which search.
+      A story naming the firm retained for an insurance CIO search tells you
+      exactly who to call, days before anything is posted.

@@ -3,7 +3,7 @@
 The tiers encode the search's real constraint - how the role gets covered
 week to week:
 
-  commute         Portland ME <-> Boston corridor. Day trip, sleep at home.
+  commute         Portland ME <-> Dover NH <-> Boston. Day trip, sleep at home.
   drive_overnight Boston <-> Hartford band. Drive down, hotel, drive back.
   fly             Rest of the east coast. Flight + hotel, hybrid cadence.
   out_of_scope    Everything else.
@@ -112,8 +112,10 @@ class GeoResolver:
             for key, v in (gazetteer.get("state_centroids") or {}).items()
         }
         self.travel = travel
-        self.home = tuple(travel["home_anchor"])           # Portland, ME
-        self.secondary = tuple(travel["secondary_anchor"])  # Boston, MA
+        self.home = tuple(travel["home_anchor"])
+        self.secondary = tuple(travel["secondary_anchor"])
+        self.home_label = travel.get("home_label", "home")
+        self.secondary_label = travel.get("secondary_label", "the second anchor")
         self.commute_corridor = [tuple(p) for p in travel["commute_corridor"]]
         self.overnight_corridor = [tuple(p) for p in travel["overnight_corridor"]]
         self.in_scope_states = {s.lower() for s in travel["in_scope_states"]}
@@ -191,8 +193,8 @@ class GeoResolver:
         d_commute = distance_to_corridor_miles(coords, self.commute_corridor)
         d_overnight = distance_to_corridor_miles(coords, self.overnight_corridor)
         metrics = {
-            "miles_from_portland": round(d_home, 1),
-            "miles_from_boston": round(d_second, 1),
+            "miles_from_home": round(d_home, 1),
+            "miles_from_secondary": round(d_second, 1),
             "corridor_miles": round(min(d_commute, d_overnight), 1),
         }
         in_scope_state = (not state) or state in self.in_scope_states
@@ -243,8 +245,8 @@ class GeoResolver:
                 state=state.upper(),
                 remote=is_remote,
                 confidence=confidence,
-                drive_minutes_portland=self._drive_minutes(metrics["miles_from_portland"]),
-                drive_minutes_boston=self._drive_minutes(metrics["miles_from_boston"]),
+                drive_minutes_home=self._drive_minutes(metrics["miles_from_home"]),
+                drive_minutes_secondary=self._drive_minutes(metrics["miles_from_secondary"]),
                 **metrics,
             )
             if best is None or TIER_ORDER.index(candidate.tier) < TIER_ORDER.index(best.tier):
@@ -282,8 +284,8 @@ class GeoResolver:
                         state=company.hq_state.upper(),
                         remote=True,
                         confidence="low",
-                        drive_minutes_portland=self._drive_minutes(metrics["miles_from_portland"]),
-                        drive_minutes_boston=self._drive_minutes(metrics["miles_from_boston"]),
+                        drive_minutes_home=self._drive_minutes(metrics["miles_from_home"]),
+                        drive_minutes_secondary=self._drive_minutes(metrics["miles_from_secondary"]),
                         **metrics,
                     )
             return GeoMatch(

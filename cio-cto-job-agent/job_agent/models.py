@@ -78,6 +78,61 @@ class Company:
 
 
 @dataclass
+class Recruiter:
+    """A search firm, industry board or network that surfaces roles."""
+
+    name: str
+    slug: str
+    kind: str = ""                 # retained-generalist | retained-tech-exec |
+                                   # insurance-specialist | industry-board | network | intel
+    url: str = ""
+    jobs_url: str = ""
+    region: str = ""
+    priority: str = ""
+    publishes: str = "unknown"     # yes | no | selectively | members-only | unknown
+    outreach: bool = False
+    source: dict[str, Any] = field(default_factory=lambda: {"type": "unknown"})
+    notes: str = ""
+
+    @classmethod
+    def from_dict(cls, raw: dict[str, Any]) -> "Recruiter":
+        publishes = raw.get("publishes", "unknown")
+        if isinstance(publishes, bool):       # YAML turns bare yes/no into booleans
+            publishes = "yes" if publishes else "no"
+        return cls(
+            name=raw["name"],
+            slug=raw["slug"],
+            kind=raw.get("kind", ""),
+            url=raw.get("url", ""),
+            jobs_url=raw.get("jobs_url", ""),
+            region=raw.get("region", ""),
+            priority=raw.get("priority", ""),
+            publishes=str(publishes),
+            outreach=bool(raw.get("outreach", False)),
+            source=raw.get("source") or {"type": "unknown"},
+            notes=(raw.get("notes") or "").strip(),
+        )
+
+    @property
+    def source_type(self) -> str:
+        return (self.source or {}).get("type", "unknown")
+
+    @property
+    def channel(self) -> str:
+        return "industry_board" if self.kind == "industry-board" else "search_firm"
+
+    @property
+    def worth_scraping(self) -> bool:
+        """Firms that never post publicly are a phone call, not an HTTP request."""
+        return self.kind != "intel" and self.publishes in ("yes", "selectively", "unknown")
+
+    # The board adapters take a Company; this lets a firm stand in as one.
+    def as_board_owner(self) -> "Company":
+        return Company(name=self.name, slug=self.slug, ats=self.source,
+                       careers_url=self.jobs_url or self.url)
+
+
+@dataclass
 class Job:
     """A normalized posting, before scoring."""
 
@@ -91,6 +146,8 @@ class Job:
     description: str = ""
     department: str = ""
     remote: bool = False
+    via: str = ""          # search firm / job board that surfaced it, if any
+    channel: str = "company_board"  # company_board | search_firm | industry_board | email | manual
     fetched_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec="seconds")
     )
@@ -111,17 +168,17 @@ class Job:
 
 @dataclass
 class GeoMatch:
-    """Where a posting sits relative to the Portland/Boston home base."""
+    """Where a posting sits relative to the Dover/Boston travel anchors."""
 
     tier: str                  # commute | drive_overnight | fly | out_of_scope | unknown
     label: str
     city: str = ""
     state: str = ""
-    miles_from_portland: float | None = None
-    miles_from_boston: float | None = None
-    corridor_miles: float | None = None   # distance to the nearest scoped corridor
-    drive_minutes_portland: int | None = None
-    drive_minutes_boston: int | None = None
+    miles_from_home: float | None = None        # home anchor: Dover, NH
+    miles_from_secondary: float | None = None    # secondary anchor: Boston, MA
+    corridor_miles: float | None = None          # distance to the nearest scoped corridor
+    drive_minutes_home: int | None = None
+    drive_minutes_secondary: int | None = None
     remote: bool = False
     confidence: str = "high"   # high | medium | low
 
@@ -151,11 +208,11 @@ class ScoredJob:
             "tier_label": self.geo.label,
             "geo_city": self.geo.city,
             "geo_state": self.geo.state,
-            "miles_from_portland": self.geo.miles_from_portland,
-            "miles_from_boston": self.geo.miles_from_boston,
+            "miles_from_home": self.geo.miles_from_home,
+            "miles_from_secondary": self.geo.miles_from_secondary,
             "geo_confidence": self.geo.confidence,
-            "drive_minutes_portland": self.geo.drive_minutes_portland,
-            "drive_minutes_boston": self.geo.drive_minutes_boston,
+            "drive_minutes_home": self.geo.drive_minutes_home,
+            "drive_minutes_secondary": self.geo.drive_minutes_secondary,
             "remote": self.job.remote or self.geo.remote,
             "fortune_band": self.company.fortune_band if self.company else "",
             "company_priority": self.company.priority if self.company else "",

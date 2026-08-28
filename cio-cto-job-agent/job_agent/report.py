@@ -13,6 +13,14 @@ from .pipeline import RunResult
 
 TIER_SEQUENCE = ["commute", "drive_overnight", "fly", "remote", "unknown"]
 
+CHANNEL_LABELS = {
+    "company_board": "company boards",
+    "search_firm": "search firms",
+    "industry_board": "industry boards",
+    "email": "inbox alerts",
+    "manual": "entered by hand",
+}
+
 
 def _fmt_minutes(minutes: int | None) -> str:
     if minutes is None:
@@ -21,16 +29,19 @@ def _fmt_minutes(minutes: int | None) -> str:
     return f"{hours}h{mins:02d}" if hours else f"{mins}m"
 
 
-def _travel_line(item: ScoredJob) -> str:
+def _travel_line(item: ScoredJob, config: dict[str, Any] | None = None) -> str:
+    travel = (config or {}).get("travel", {})
+    home = travel.get("home_label", "home")
+    secondary = travel.get("secondary_label", "the second anchor")
     geo = item.geo
     where = ", ".join(p for p in [geo.city, geo.state] if p) or item.job.location_raw or "?"
-    if geo.miles_from_portland is None:
+    if geo.miles_from_home is None:
         return where
     return (
-        f"{where} - {geo.miles_from_portland:.0f} mi from Portland "
-        f"(~{_fmt_minutes(geo.drive_minutes_portland)} drive), "
-        f"{geo.miles_from_boston:.0f} mi from Boston "
-        f"(~{_fmt_minutes(geo.drive_minutes_boston)})"
+        f"{where} - {geo.miles_from_home:.0f} mi from {home} "
+        f"(~{_fmt_minutes(geo.drive_minutes_home)} drive), "
+        f"{geo.miles_from_secondary:.0f} mi from {secondary} "
+        f"(~{_fmt_minutes(geo.drive_minutes_secondary)})"
     )
 
 
@@ -46,10 +57,15 @@ def render_markdown(result: RunResult, config: dict[str, Any]) -> str:
         "",
         f"**{len(result.matches)} matches** "
         f"({len(result.new_matches)} new) from {result.fetched} postings across "
-        f"{len([s for s in result.sources if s.ok])} boards"
-        + (f" - {len(result.errors)} board error(s)" if result.errors else ""),
+        f"{len([s for s in result.sources if s.ok])} sources"
+        + (f" - {len(result.errors)} source error(s)" if result.errors else ""),
         "",
     ]
+    channel_counts = result.by_channel()
+    if channel_counts:
+        lines += ["Matches by channel: " + ", ".join(
+            f"{CHANNEL_LABELS.get(name, name)} {count}"
+            for name, count in sorted(channel_counts.items())), ""]
 
     buckets = result.by_tier()
     for tier in TIER_SEQUENCE:
@@ -64,10 +80,13 @@ def render_markdown(result: RunResult, config: dict[str, Any]) -> str:
             lines += [
                 f"### {marker}{item.job.title} - {company}",
                 "",
-                f"- {_travel_line(item)}",
+                f"- {_travel_line(item, config)}",
                 f"- score **{item.score:.2f}** - Fortune band: {band} - "
                 f"posted {_posted(item)} - via {item.job.source}",
             ]
+            if item.job.via:
+                lines.append(f"- surfaced via **{item.job.via}** "
+                             f"({CHANNEL_LABELS.get(item.job.channel, item.job.channel)})")
             if item.job.url:
                 lines.append(f"- [Open posting]({item.job.url})")
             if item.reasons:
@@ -88,12 +107,41 @@ def render_markdown(result: RunResult, config: dict[str, Any]) -> str:
             )
         lines.append("")
 
-    lines += ["## Board coverage", "", "| employer | ats | postings | status |",
-              "| --- | --- | --- | --- |"]
+    lines += ["## Source coverage", "",
+              "| source | channel | via | postings | status |",
+              "| --- | --- | --- | --- | --- |"]
     for source in result.sources:
         status = "ok" if source.ok else f"FAILED - {source.error}"
-        lines.append(f"| {source.company} | {source.ats} | {source.fetched} | {status} |")
+        lines.append(f"| {source.company} | {CHANNEL_LABELS.get(source.channel, source.channel)} "
+                     f"| {source.ats} | {source.fetched} | {status} |")
     lines.append("")
+
+    if result.relationship_only:
+        lines += [
+            "## Relationship channel - call, do not scrape",
+            "",
+            "These firms and networks do not publish their searches. For a retained "
+            "CIO seat that is normal, and it is where a large share of the market "
+            "sits. `python -m job_agent firms --outreach` prints the full call list.",
+            "",
+        ]
+        for firm in result.relationship_only:
+            lines.append(f"- **{firm.name}** ({firm.kind}) - {firm.url}")
+        lines.append("")
+
+    if result.unconfigured_firms:
+        lines += [
+            f"## Search firms not wired up yet ({len(result.unconfigured_firms)})",
+            "",
+            "Run `python -m job_agent discover --firms-only --write` to probe these "
+            "for a feed or schema.org markup.",
+            "",
+        ]
+        for firm in sorted(result.unconfigured_firms,
+                           key=lambda f: (f.priority != "high", f.name)):
+            flag = " (high priority)" if firm.priority == "high" else ""
+            lines.append(f"- **{firm.name}**{flag} - {firm.url}")
+        lines.append("")
 
     if result.unconfigured:
         lines += [
@@ -125,10 +173,21 @@ def render_json(result: RunResult) -> str:
         },
         "matches": [m.to_dict() for m in result.matches],
         "watchlist": [w.to_dict() for w in result.watchlist],
+        "by_channel": result.by_channel(),
         "sources": [
-            {"company": s.company, "slug": s.slug, "ats": s.ats,
+            {"company": s.company, "slug": s.slug, "ats": s.ats, "channel": s.channel,
              "fetched": s.fetched, "error": s.error}
             for s in result.sources
+        ],
+        "relationship_only_firms": [
+            {"name": f.name, "slug": f.slug, "kind": f.kind, "url": f.url,
+             "publishes": f.publishes}
+            for f in result.relationship_only
+        ],
+        "unconfigured_firms": [
+            {"name": f.name, "slug": f.slug, "kind": f.kind, "url": f.url,
+             "priority": f.priority}
+            for f in result.unconfigured_firms
         ],
         "unconfigured": [
             {"name": c.name, "slug": c.slug, "careers_url": c.careers_url,
@@ -182,7 +241,10 @@ def render_html(result: RunResult, config: dict[str, Any]) -> str:
              f"<h1>CIO / CTO insurance search</h1>",
              f"<p class='summary'>{datetime.now().strftime('%A, %B %d %Y')} &middot; "
              f"{len(result.matches)} matches, {len(result.new_matches)} new &middot; "
-             f"{result.fetched} postings scanned</p>"]
+             f"{result.fetched} postings scanned</p>",
+             "<p class='summary'>" + " &middot; ".join(
+                 f"{CHANNEL_LABELS.get(name, name)}: {count}"
+                 for name, count in sorted(result.by_channel().items())) + "</p>"]
 
     buckets = result.by_tier()
     for tier in TIER_SEQUENCE:
@@ -201,7 +263,7 @@ def render_html(result: RunResult, config: dict[str, Any]) -> str:
             parts.append(
                 f"<div class='job'><span class='score'>{item.score:.2f}</span>"
                 f"<h3>{badge}{link}</h3>"
-                f"<div class='meta'>{esc(company)} &middot; {esc(_travel_line(item))}</div>"
+                f"<div class='meta'>{esc(company)} &middot; {esc(_travel_line(item, config))}</div>"
                 f"<div class='meta'>posted {esc(_posted(item))} &middot; via {esc(item.job.source)}"
                 f" &middot; {esc('; '.join(item.reasons))}</div>{flags}</div>"
             )
@@ -218,13 +280,23 @@ def render_html(result: RunResult, config: dict[str, Any]) -> str:
                          f"<td>{esc(item.job.company)}</td><td>{esc(where)}</td></tr>")
         parts.append("</table>")
 
-    parts.append("<h2>Board coverage</h2><table><tr><th>Employer</th><th>ATS</th>"
-                 "<th>Postings</th><th>Status</th></tr>")
+    parts.append("<h2>Source coverage</h2><table><tr><th>Source</th><th>Channel</th>"
+                 "<th>Via</th><th>Postings</th><th>Status</th></tr>")
     for source in result.sources:
         status = "ok" if source.ok else f"failed: {esc(source.error)}"
-        parts.append(f"<tr><td>{esc(source.company)}</td><td>{esc(source.ats)}</td>"
+        parts.append(f"<tr><td>{esc(source.company)}</td>"
+                     f"<td>{esc(CHANNEL_LABELS.get(source.channel, source.channel))}</td>"
+                     f"<td>{esc(source.ats)}</td>"
                      f"<td>{source.fetched}</td><td>{status}</td></tr>")
-    parts.append("</table></main>")
+    parts.append("</table>")
+
+    if result.relationship_only:
+        parts.append("<h2>Relationship channel - call, do not scrape</h2><ul>")
+        for firm in result.relationship_only:
+            parts.append(f"<li><a href='{esc(firm.url)}' target='_blank' rel='noopener'>"
+                         f"{esc(firm.name)}</a> &middot; {esc(firm.kind)}</li>")
+        parts.append("</ul>")
+    parts.append("</main>")
     return "\n".join(parts)
 
 

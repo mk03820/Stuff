@@ -10,9 +10,9 @@ def resolver():
     return GeoResolver(settings.gazetteer, settings.config["travel"])
 
 
-def test_haversine_portland_to_boston():
-    portland, boston = (43.6591, -70.2568), (42.3601, -71.0589)
-    assert 90 < haversine_miles(portland, boston) < 110
+def test_haversine_dover_to_boston():
+    dover, boston = (43.1979, -70.8737), (42.3601, -71.0589)
+    assert 50 < haversine_miles(dover, boston) < 70
 
 
 def test_distance_to_segment_is_zero_on_the_line():
@@ -25,7 +25,7 @@ def test_distance_to_segment_is_zero_on_the_line():
     ("Boston, MA", "commute"),
     ("Portsmouth, NH", "commute"),
     ("Manchester, NH", "commute"),
-    ("Worcester, MA", "commute"),
+    ("Worcester, MA", "drive_overnight"),
     ("Hartford, CT", "drive_overnight"),
     ("Springfield, MA", "drive_overnight"),
     ("Providence, RI", "drive_overnight"),
@@ -55,11 +55,14 @@ def test_location_string_shapes(resolver, raw):
     assert geo.tier == "drive_overnight"
 
 
-def test_tier_one_requires_a_real_day_trip_not_just_boston_proximity(resolver):
-    """Lincoln RI is 37 miles from Boston but three hours from Portland."""
-    near_boston_far_from_home = resolver.resolve("Lincoln, RI")
-    assert near_boston_far_from_home.tier == "drive_overnight"
-    assert resolver.resolve("Worcester, MA").tier == "commute"
+def test_tier_one_is_a_ninety_minute_day_trip_from_dover(resolver):
+    """Both poles of the corridor are inside the cap; past Boston is not."""
+    for inside in ("Dover, NH", "Portsmouth, NH", "Portland, ME", "Boston, MA",
+                   "Manchester, NH"):
+        assert resolver.resolve(inside).tier == "commute", inside
+    # Close to Boston, but ~100 minutes from Dover.
+    for outside in ("Worcester, MA", "Providence, RI", "Lincoln, RI"):
+        assert resolver.resolve(outside).tier == "drive_overnight", outside
 
 
 def test_multi_location_takes_the_closest(resolver):
@@ -91,6 +94,7 @@ def test_unresolvable_location_is_unknown_not_dropped(resolver):
 
 def test_drive_estimates_are_sane(resolver):
     geo = resolver.resolve("Boston, MA")
-    # Portland -> Boston is a real ~2 hour drive.
-    assert 100 <= geo.drive_minutes_portland <= 180
-    assert geo.drive_minutes_boston == 0
+    # Dover -> Boston is a real ~1h15 drive.
+    assert 55 <= geo.drive_minutes_home <= 100
+    assert geo.drive_minutes_secondary == 0
+    assert resolver.resolve("Portland, ME").drive_minutes_home <= 75
