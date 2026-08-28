@@ -1,0 +1,146 @@
+# ---------------------------------------------------------------------------
+# CIO / CTO insurance search - tuning knobs. Everything the agent decides
+# comes from this file plus data/companies.yaml.
+# ---------------------------------------------------------------------------
+
+search:
+  # Titles that are the actual target. Regex, case-insensitive.
+  target_titles:
+    - '\bchief information officer\b'
+    - '\bchief technology officer\b'
+    - '\bchief digital (?:and |& )?information officer\b'
+    - '\bchief information (?:and |& )?technology officer\b'
+    - '\bchief technology (?:and |& )?information officer\b'
+    - '\bchief innovation (?:and |& )?technology officer\b'
+    - '\bc\.?i\.?o\.?\b'
+    - '\bc\.?t\.?o\.?\b'
+    - '\bcdio\b'
+    - '\bcito\b'
+  # Adjacent seats worth seeing, scored lower.
+  adjacent_titles:
+    - '\bchief digital officer\b'
+    - '\bchief data (?:and analytics )?officer\b'
+    - '\bchief (?:information )?security officer\b'
+    - '\bchief transformation officer\b'
+    - '\bchief architect\b'
+    - '\b(?:evp|svp|executive vice president|senior vice president)[^,]{0,40}\b(?:technology|information technology|digital|engineering)\b'
+    - '\bhead of (?:technology|information technology|digital)\b'
+    - '\bdeputy chief (?:information|technology) officer\b'
+  # Hard rejects: recruiter noise, individual contributors, vendor-side roles.
+  exclude_titles:
+    - '\b(?:intern|internship|co-?op|apprentice)\b'
+    - '\b(?:assistant|executive assistant|chief of staff) to the\b'
+    - '\b(?:advisory|consultant|consulting|account executive|sales|business development)\b'
+    - '\bcto office\b.*\b(?:engineer|analyst|manager)\b'
+    - '\b(?:cio|cto)\s+(?:advisor|advisory|whisperer|coach)\b'
+    - '\b(?:director|manager|analyst|engineer|architect|specialist),? reporting to\b'
+  # Words that mark a posting as genuinely insurance-side.
+  industry_terms:
+    - insurance
+    - insurer
+    - carrier
+    - underwriting
+    - underwriter
+    - actuarial
+    - actuary
+    - claims
+    - policyholder
+    - reinsurance
+    - annuity
+    - annuities
+    - property (?:and|&) casualty
+    - p\s?&\s?c
+    - life (?:and|&) (?:health|annuity)
+    - specialty lines
+    - brokerage
+    - broker
+    - risk management
+    - benefits administration
+    - health plan
+  # Anything here disqualifies a posting even if the title matches.
+  exclude_terms:
+    - staffing agency
+    - unpaid
+  # A CIO seat at a robotics startup is not this search. Postings with no
+  # insurance signal at all are dropped rather than merely down-ranked.
+  min_industry_score: 0.30
+  max_age_days: 45          # ignore postings older than this when a date is given
+  min_score: 0.55           # cutoff for the main report
+  watchlist_score: 0.40     # below main cutoff but still worth eyeballing
+
+travel:
+  # Portland, ME - where the week starts and ends.
+  home_anchor: [43.6591, -70.2568]
+  # Boston, MA - the second pole of the daily-drive corridor.
+  secondary_anchor: [42.3601, -71.0589]
+  # Polyline: Portland -> Portsmouth -> Boston.
+  commute_corridor:
+    - [43.6591, -70.2568]
+    - [43.0718, -70.7626]
+    - [42.3601, -71.0589]
+  # Polyline: Boston -> Providence -> Hartford (the overnight band).
+  overnight_corridor:
+    - [42.3601, -71.0589]
+    - [41.8240, -71.4128]
+    - [41.7658, -72.6734]
+  commute_corridor_miles: 40      # band around the Portland-Boston line
+  # ...and it still has to be an actual day trip from home. Both tests must pass,
+  # which is what keeps somewhere like Lincoln RI (close to Boston, three hours
+  # from Portland) out of Tier 1.
+  commute_max_drive_minutes: 165
+  overnight_corridor_miles: 55    # band around the Boston-Hartford line
+  overnight_max_miles: 175        # straight-line from either anchor
+  road_factor: 1.20               # straight-line miles -> road miles
+  avg_mph: 58                     # mostly interstate at these distances
+  in_scope_states:
+    [me, nh, vt, ma, ri, ct, ny, nj, pa, de, md, dc, va, nc, sc, ga, fl]
+  tier_labels:
+    commute: "Tier 1 - daily drive (Portland/Boston corridor)"
+    drive_overnight: "Tier 2 - drive + hotel (Boston/Hartford band)"
+    fly: "Tier 3 - fly + hotel (east coast, hybrid cadence)"
+    remote: "Remote - confirm the office cadence"
+    unknown: "Location unclear - review"
+    out_of_scope: "Out of scope"
+
+scoring:
+  weights:
+    title: 0.35
+    geo: 0.30
+    industry: 0.20
+    company: 0.15
+  title_scores:
+    target: 1.0
+    adjacent: 0.55
+  geo_scores:
+    commute: 1.0
+    drive_overnight: 0.80
+    fly: 0.50
+    remote: 0.70
+    unknown: 0.25
+    out_of_scope: 0.0
+  company_scores:          # by Fortune band (see data/companies.yaml)
+    top100: 1.00
+    top250: 0.95
+    top500: 0.90
+    top1000: 0.80
+  unranked_registry_score: 0.45   # in the registry, outside/unconfirmed on the Fortune 1000
+  unknown_company_score: 0.20     # employer not in the registry at all
+  require_fortune_1000: false     # true = drop non-Fortune employers entirely
+  bonuses:
+    hq_role: 0.05                 # posting sits at the company's HQ
+    divisional_penalty: -0.10     # "divisional"/"regional" CIO, not the top seat
+
+output:
+  directory: reports
+  formats: [markdown, json, html]
+  group_by_tier: true
+  include_watchlist: true
+
+sources:
+  # Per-run guardrails for the ATS adapters.
+  request_timeout_seconds: 20
+  max_retries: 2
+  retry_backoff_seconds: 2
+  polite_delay_seconds: 0.7
+  user_agent: "cio-cto-job-agent/0.1 (personal job search; contact via repo owner)"
+  keyword_queries: ["chief information officer", "chief technology officer", "CIO", "CTO"]

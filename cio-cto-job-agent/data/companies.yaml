@@ -1,0 +1,778 @@
+# ---------------------------------------------------------------------------
+# Target employer registry: insurance-sector companies with east-coast
+# footprints, ordered roughly by how relevant they are to a Portland/Boston
+# based CIO/CTO search.
+#
+# fortune_band is deliberately a BAND, not a rank. Fortune ranks move every
+# year and precision here buys nothing - the scorer only cares which band a
+# company sits in. Bands:
+#   top100 / top250 / top500 / top1000  - inside the Fortune 1000
+#   unverified - large employer whose Fortune listing depends on domicile
+#                (Bermuda/Irish/Canadian parents) or nonprofit status; scored
+#                like an unranked registry company until you confirm it
+#   outside    - below the Fortune 1000, kept because the location is a Tier 1
+#                bullseye (Portland/Boston) and the seat is still a real CIO job
+#
+# ats.type drives which adapter fetches the board. Leave it `unknown` until
+# `python -m job_agent discover --slug <slug>` (or a manual look at the careers
+# site URL) confirms the endpoint - a guessed endpoint just produces silent
+# zeros. See README "Wiring up a company's job board".
+# ---------------------------------------------------------------------------
+
+meta:
+  updated: "2026-08"
+  band_source: "Fortune 1000 bands, verify annually at fortune.com/ranking/fortune500"
+
+companies:
+  # ======================= TIER 1 BULLSEYE (ME / NH / MA) =====================
+  - name: Unum Group
+    slug: unum
+    aliases: ["Unum", "Colonial Life", "Unum US"]
+    segment: life-disability
+    fortune_band: top500
+    priority: high
+    hq: { city: Chattanooga, state: TN }
+    sites:
+      - { city: Portland, state: ME }
+      - { city: Boston, state: MA }
+    careers_url: https://careers.unum.com
+    ats: { type: unknown }
+    notes: "Largest private tech employer in Portland ME. Tier 1 bullseye."
+
+  - name: Liberty Mutual Insurance
+    slug: liberty-mutual
+    aliases: ["Liberty Mutual", "Liberty Mutual Group", "Safeco"]
+    segment: p&c
+    fortune_band: top100
+    priority: high
+    hq: { city: Boston, state: MA }
+    sites:
+      - { city: Boston, state: MA }
+      - { city: Portsmouth, state: NH }
+      - { city: Dover, state: NH }
+    careers_url: https://jobs.libertymutualgroup.com
+    ats: { type: unknown }
+
+  - name: John Hancock (Manulife US)
+    slug: john-hancock
+    aliases: ["John Hancock", "Manulife", "Manulife John Hancock"]
+    segment: life-annuity
+    fortune_band: unverified
+    priority: high
+    hq: { city: Boston, state: MA }
+    sites: [{ city: Boston, state: MA }]
+    careers_url: https://www.manulife.com/en/careers.html
+    ats: { type: unknown }
+    notes: "Canadian parent, so it sits outside the US Fortune list - but the US tech org is Boston-based."
+
+  - name: MassMutual
+    slug: massmutual
+    aliases: ["Massachusetts Mutual Life Insurance", "Mass Mutual"]
+    segment: life-annuity
+    fortune_band: top100
+    priority: high
+    hq: { city: Springfield, state: MA }
+    sites:
+      - { city: Springfield, state: MA }
+      - { city: Boston, state: MA }
+    careers_url: https://careers.massmutual.com
+    ats: { type: unknown }
+
+  - name: The Hanover Insurance Group
+    slug: hanover
+    aliases: ["Hanover Insurance", "The Hanover"]
+    segment: p&c
+    fortune_band: top1000
+    priority: high
+    hq: { city: Worcester, state: MA }
+    sites: [{ city: Worcester, state: MA }, { city: Windsor, state: CT }]
+    careers_url: https://www.hanover.com/careers
+    ats: { type: unknown }
+
+  - name: Point32Health
+    slug: point32health
+    aliases: ["Harvard Pilgrim Health Care", "Tufts Health Plan"]
+    segment: health
+    fortune_band: outside
+    priority: medium
+    hq: { city: Canton, state: MA }
+    sites: [{ city: Canton, state: MA }]
+    careers_url: https://www.point32health.org/careers
+    ats: { type: unknown }
+
+  - name: Blue Cross Blue Shield of Massachusetts
+    slug: bcbsma
+    aliases: ["BCBSMA", "Blue Cross Blue Shield of MA"]
+    segment: health
+    fortune_band: outside
+    priority: medium
+    hq: { city: Boston, state: MA }
+    sites: [{ city: Boston, state: MA }, { city: Quincy, state: MA }]
+    careers_url: https://www.bluecrossma.org/careers
+    ats: { type: unknown }
+
+  - name: Sun Life U.S.
+    slug: sun-life-us
+    aliases: ["Sun Life Financial", "Sun Life US", "DentaQuest"]
+    segment: life-health
+    fortune_band: unverified
+    priority: medium
+    hq: { city: Wellesley, state: MA }
+    sites: [{ city: Wellesley, state: MA }]
+    careers_url: https://www.sunlife.com/en/careers
+    ats: { type: unknown }
+
+  - name: Arbella Insurance Group
+    slug: arbella
+    segment: p&c
+    fortune_band: outside
+    priority: medium
+    hq: { city: Quincy, state: MA }
+    sites: [{ city: Quincy, state: MA }]
+    careers_url: https://www.arbella.com/careers
+    ats: { type: unknown }
+
+  - name: Plymouth Rock Assurance
+    slug: plymouth-rock
+    segment: p&c
+    fortune_band: outside
+    priority: medium
+    hq: { city: Boston, state: MA }
+    sites: [{ city: Boston, state: MA }, { city: Woodbridge, state: NJ }]
+    careers_url: https://www.plymouthrock.com/careers
+    ats: { type: unknown }
+
+  - name: Safety Insurance Group
+    slug: safety-insurance
+    segment: p&c
+    fortune_band: outside
+    priority: low
+    hq: { city: Boston, state: MA }
+    sites: [{ city: Boston, state: MA }]
+    careers_url: https://www.safetyinsurance.com/careers
+    ats: { type: unknown }
+
+  - name: MAPFRE Insurance (USA)
+    slug: mapfre-usa
+    aliases: ["MAPFRE USA", "Commerce Insurance"]
+    segment: p&c
+    fortune_band: unverified
+    priority: low
+    hq: { city: Webster, state: MA }
+    sites: [{ city: Webster, state: MA }]
+    careers_url: https://www.mapfreinsurance.com/careers
+    ats: { type: unknown }
+
+  - name: MEMIC
+    slug: memic
+    aliases: ["Maine Employers Mutual Insurance Company"]
+    segment: workers-comp
+    fortune_band: outside
+    priority: medium
+    hq: { city: Portland, state: ME }
+    sites: [{ city: Portland, state: ME }]
+    careers_url: https://www.memic.com/about/careers
+    ats: { type: unknown }
+    notes: "Small, but a genuine Portland ME headquarters CIO seat when it opens."
+
+  - name: Acadia Insurance
+    slug: acadia
+    aliases: ["Acadia Insurance Company"]
+    segment: p&c
+    fortune_band: outside
+    priority: low
+    hq: { city: Westbrook, state: ME }
+    sites: [{ city: Westbrook, state: ME }]
+    careers_url: https://www.acadiainsurance.com/careers
+    ats: { type: unknown }
+    notes: "W. R. Berkley company; technology leadership often sits at the parent."
+
+  - name: Amica Mutual Insurance
+    slug: amica
+    segment: p&c
+    fortune_band: outside
+    priority: medium
+    hq: { city: Lincoln, state: RI }
+    sites: [{ city: Lincoln, state: RI }]
+    careers_url: https://www.amica.com/en/careers
+    ats: { type: unknown }
+
+  - name: Vermont Mutual Insurance Group
+    slug: vermont-mutual
+    segment: p&c
+    fortune_band: outside
+    priority: low
+    hq: { city: Montpelier, state: VT }
+    sites: [{ city: Montpelier, state: VT }]
+    careers_url: https://www.vermontmutual.com/careers
+    ats: { type: unknown }
+
+  # ================= TIER 2 BAND (Boston -> Hartford corridor) ================
+  - name: The Hartford
+    slug: the-hartford
+    aliases: ["Hartford Financial Services Group", "The Hartford Financial Services"]
+    segment: p&c
+    fortune_band: top250
+    priority: high
+    hq: { city: Hartford, state: CT }
+    sites: [{ city: Hartford, state: CT }, { city: Windsor, state: CT }]
+    careers_url: https://www.thehartford.com/careers
+    ats: { type: unknown }
+
+  - name: Travelers
+    slug: travelers
+    aliases: ["The Travelers Companies", "Travelers Insurance"]
+    segment: p&c
+    fortune_band: top250
+    priority: high
+    hq: { city: Hartford, state: CT }
+    sites:
+      - { city: Hartford, state: CT }
+      - { city: New York, state: NY }
+      - { city: Boston, state: MA }
+    careers_url: https://careers.travelers.com
+    ats: { type: unknown }
+
+  - name: Aetna (CVS Health)
+    slug: aetna
+    aliases: ["CVS Health", "Aetna"]
+    segment: health
+    fortune_band: top100
+    priority: high
+    hq: { city: Woonsocket, state: RI }
+    sites:
+      - { city: Hartford, state: CT }
+      - { city: Woonsocket, state: RI }
+      - { city: Wellesley, state: MA }
+    careers_url: https://jobs.cvshealth.com
+    ats: { type: unknown }
+
+  - name: The Cigna Group
+    slug: cigna
+    aliases: ["Cigna", "Evernorth"]
+    segment: health
+    fortune_band: top100
+    priority: high
+    hq: { city: Bloomfield, state: CT }
+    sites: [{ city: Bloomfield, state: CT }, { city: Philadelphia, state: PA }]
+    careers_url: https://jobs.cigna.com
+    ats: { type: unknown }
+
+  - name: Voya Financial
+    slug: voya
+    segment: life-retirement
+    fortune_band: top500
+    priority: medium
+    hq: { city: New York, state: NY }
+    sites: [{ city: Windsor, state: CT }, { city: New York, state: NY }]
+    careers_url: https://www.voya.com/careers
+    ats: { type: unknown }
+
+  - name: W. R. Berkley Corporation
+    slug: wr-berkley
+    aliases: ["WR Berkley", "W.R. Berkley"]
+    segment: p&c-specialty
+    fortune_band: top500
+    priority: medium
+    hq: { city: Greenwich, state: CT }
+    sites: [{ city: Greenwich, state: CT }]
+    careers_url: https://www.berkley.com/careers
+    ats: { type: unknown }
+
+  - name: AXA XL
+    slug: axa-xl
+    aliases: ["XL Catlin", "AXA XL Insurance"]
+    segment: specialty
+    fortune_band: unverified
+    priority: medium
+    hq: { city: Stamford, state: CT }
+    sites: [{ city: Stamford, state: CT }, { city: Hartford, state: CT }]
+    careers_url: https://axaxl.com/careers
+    ats: { type: unknown }
+
+  - name: Talcott Financial Group
+    slug: talcott
+    segment: life-annuity
+    fortune_band: outside
+    priority: low
+    hq: { city: Hartford, state: CT }
+    sites: [{ city: Hartford, state: CT }]
+    careers_url: https://talcott.com/careers
+    ats: { type: unknown }
+
+  - name: Amtrust Financial Services
+    slug: amtrust
+    segment: p&c-specialty
+    fortune_band: top1000
+    priority: low
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }]
+    careers_url: https://amtrustfinancial.com/careers
+    ats: { type: unknown }
+
+  # ================= TIER 3 (east coast, flight + hotel cadence) ==============
+  - name: MetLife
+    slug: metlife
+    segment: life-benefits
+    fortune_band: top100
+    priority: high
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Cary, state: NC }]
+    careers_url: https://jobs.metlife.com
+    ats: { type: unknown }
+
+  - name: Prudential Financial
+    slug: prudential
+    aliases: ["Prudential"]
+    segment: life-retirement
+    fortune_band: top100
+    priority: high
+    hq: { city: Newark, state: NJ }
+    sites: [{ city: Newark, state: NJ }]
+    careers_url: https://jobs.prudential.com
+    ats: { type: unknown }
+
+  - name: New York Life Insurance Company
+    slug: new-york-life
+    aliases: ["New York Life"]
+    segment: life-annuity
+    fortune_band: top100
+    priority: high
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Tampa, state: FL }]
+    careers_url: https://www.newyorklife.com/careers
+    ats: { type: unknown }
+
+  - name: American International Group
+    slug: aig
+    aliases: ["AIG"]
+    segment: p&c-specialty
+    fortune_band: top250
+    priority: high
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Jersey City, state: NJ }]
+    careers_url: https://www.aig.com/careers
+    ats: { type: unknown }
+
+  - name: Chubb
+    slug: chubb
+    aliases: ["Chubb Limited", "Chubb Group"]
+    segment: p&c-specialty
+    fortune_band: top250
+    priority: high
+    hq: { city: Philadelphia, state: PA }
+    sites:
+      - { city: Philadelphia, state: PA }
+      - { city: Whitehouse Station, state: NJ }
+      - { city: Jersey City, state: NJ }
+    careers_url: https://careers.chubb.com
+    ats: { type: unknown }
+
+  - name: Guardian Life
+    slug: guardian
+    aliases: ["The Guardian Life Insurance Company of America", "Guardian"]
+    segment: life-benefits
+    fortune_band: top500
+    priority: medium
+    hq: { city: New York, state: NY }
+    sites:
+      - { city: New York, state: NY }
+      - { city: Bethlehem, state: PA }
+      - { city: Holmdel, state: NJ }
+      - { city: Boston, state: MA }
+    careers_url: https://www.guardianlife.com/careers
+    ats: { type: unknown }
+
+  - name: TIAA
+    slug: tiaa
+    aliases: ["Teachers Insurance and Annuity Association", "Nuveen"]
+    segment: retirement
+    fortune_band: top250
+    priority: medium
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Charlotte, state: NC }]
+    careers_url: https://www.tiaa.org/public/about-tiaa/careers
+    ats: { type: unknown }
+
+  - name: Equitable Holdings
+    slug: equitable
+    aliases: ["Equitable", "AXA Equitable"]
+    segment: life-retirement
+    fortune_band: top500
+    priority: medium
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Charlotte, state: NC }]
+    careers_url: https://equitable.com/about-us/careers
+    ats: { type: unknown }
+
+  - name: Lincoln Financial Group
+    slug: lincoln-financial
+    aliases: ["Lincoln National Corporation", "Lincoln Financial"]
+    segment: life-annuity
+    fortune_band: top250
+    priority: medium
+    hq: { city: Radnor, state: PA }
+    sites: [{ city: Radnor, state: PA }, { city: Hartford, state: CT }]
+    careers_url: https://www.lincolnfinancial.com/public/general/aboutus/careers
+    ats: { type: unknown }
+
+  - name: Marsh McLennan
+    slug: marsh-mclennan
+    aliases: ["Marsh & McLennan", "Marsh", "Mercer", "Oliver Wyman", "Guy Carpenter"]
+    segment: broker
+    fortune_band: top250
+    priority: medium
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Boston, state: MA }]
+    careers_url: https://careers.marshmclennan.com
+    ats: { type: unknown }
+
+  - name: Aon
+    slug: aon
+    segment: broker
+    fortune_band: unverified
+    priority: medium
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Chicago, state: IL }]
+    careers_url: https://jobs.aon.com
+    ats: { type: unknown }
+
+  - name: Willis Towers Watson
+    slug: wtw
+    aliases: ["WTW", "Willis Towers Watson"]
+    segment: broker
+    fortune_band: unverified
+    priority: low
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }, { city: Philadelphia, state: PA }]
+    careers_url: https://careers.wtwco.com
+    ats: { type: unknown }
+
+  - name: Arthur J. Gallagher & Co.
+    slug: gallagher
+    aliases: ["AJG", "Gallagher"]
+    segment: broker
+    fortune_band: top500
+    priority: low
+    hq: { city: Rolling Meadows, state: IL }
+    sites: [{ city: New York, state: NY }]
+    careers_url: https://www.ajg.com/careers
+    ats: { type: unknown }
+
+  - name: Brown & Brown
+    slug: brown-brown
+    segment: broker
+    fortune_band: top1000
+    priority: low
+    hq: { city: Daytona Beach, state: FL }
+    sites: [{ city: Daytona Beach, state: FL }]
+    careers_url: https://www.bbinsurance.com/careers
+    ats: { type: unknown }
+
+  - name: Everest Group
+    slug: everest
+    aliases: ["Everest Re", "Everest Reinsurance"]
+    segment: reinsurance
+    fortune_band: top500
+    priority: medium
+    hq: { city: Warren, state: NJ }
+    sites: [{ city: Warren, state: NJ }, { city: New York, state: NY }]
+    careers_url: https://www.everestglobal.com/careers
+    ats: { type: unknown }
+
+  - name: Arch Capital Group
+    slug: arch-capital
+    segment: specialty-reinsurance
+    fortune_band: unverified
+    priority: medium
+    hq: { city: Jersey City, state: NJ }
+    sites: [{ city: Jersey City, state: NJ }]
+    careers_url: https://careers.archgroup.com
+    ats: { type: unknown }
+
+  - name: Munich Re US
+    slug: munich-re-us
+    aliases: ["Munich Reinsurance America", "Munich Re America"]
+    segment: reinsurance
+    fortune_band: unverified
+    priority: medium
+    hq: { city: Princeton, state: NJ }
+    sites: [{ city: Princeton, state: NJ }]
+    careers_url: https://www.munichre.com/en/careers.html
+    ats: { type: unknown }
+
+  - name: Swiss Re Americas
+    slug: swiss-re-americas
+    aliases: ["Swiss Re"]
+    segment: reinsurance
+    fortune_band: unverified
+    priority: medium
+    hq: { city: Armonk, state: NY }
+    sites: [{ city: Armonk, state: NY }]
+    careers_url: https://www.swissre.com/careers
+    ats: { type: unknown }
+
+  - name: Crum & Forster
+    slug: crum-forster
+    segment: p&c-specialty
+    fortune_band: unverified
+    priority: low
+    hq: { city: Morristown, state: NJ }
+    sites: [{ city: Morristown, state: NJ }]
+    careers_url: https://www.cfins.com/careers
+    ats: { type: unknown }
+
+  - name: Selective Insurance Group
+    slug: selective
+    segment: p&c
+    fortune_band: top1000
+    priority: medium
+    hq: { city: Branchville, state: NJ }
+    sites: [{ city: Branchville, state: NJ }]
+    careers_url: https://www.selective.com/about/careers
+    ats: { type: unknown }
+
+  - name: Highmark Health
+    slug: highmark
+    aliases: ["Highmark", "Highmark Blue Cross Blue Shield"]
+    segment: health
+    fortune_band: top250
+    priority: medium
+    hq: { city: Pittsburgh, state: PA }
+    sites: [{ city: Pittsburgh, state: PA }, { city: Wilmington, state: DE }]
+    careers_url: https://careers.highmarkhealth.org
+    ats: { type: unknown }
+
+  - name: Independence Blue Cross
+    slug: ibx
+    segment: health
+    fortune_band: unverified
+    priority: low
+    hq: { city: Philadelphia, state: PA }
+    sites: [{ city: Philadelphia, state: PA }]
+    careers_url: https://www.ibx.com/careers
+    ats: { type: unknown }
+
+  - name: Erie Insurance Group
+    slug: erie
+    aliases: ["Erie Indemnity", "Erie Insurance"]
+    segment: p&c
+    fortune_band: top500
+    priority: low
+    hq: { city: Erie, state: PA }
+    sites: [{ city: Erie, state: PA }]
+    careers_url: https://www.erieinsurance.com/careers
+    ats: { type: unknown }
+
+  - name: Penn Mutual
+    slug: penn-mutual
+    aliases: ["The Penn Mutual Life Insurance Company"]
+    segment: life-annuity
+    fortune_band: outside
+    priority: low
+    hq: { city: Horsham, state: PA }
+    sites: [{ city: Horsham, state: PA }]
+    careers_url: https://www.pennmutual.com/careers
+    ats: { type: unknown }
+
+  - name: Tokio Marine North America
+    slug: tokio-marine-na
+    aliases: ["Philadelphia Insurance Companies", "TMNAS", "Tokio Marine HCC"]
+    segment: p&c-specialty
+    fortune_band: unverified
+    priority: low
+    hq: { city: Bala Cynwyd, state: PA }
+    sites: [{ city: Bala Cynwyd, state: PA }]
+    careers_url: https://www.tmamerica.com/careers
+    ats: { type: unknown }
+
+  - name: GEICO
+    slug: geico
+    aliases: ["Government Employees Insurance Company"]
+    segment: p&c
+    fortune_band: top100
+    priority: medium
+    hq: { city: Chevy Chase, state: MD }
+    sites: [{ city: Chevy Chase, state: MD }]
+    careers_url: https://www.geico.com/careers
+    ats: { type: unknown }
+    notes: "Berkshire Hathaway subsidiary; runs its own technology organization."
+
+  - name: Markel Group
+    slug: markel
+    aliases: ["Markel Corporation", "Markel Insurance"]
+    segment: specialty
+    fortune_band: top500
+    priority: medium
+    hq: { city: Glen Allen, state: VA }
+    sites: [{ city: Glen Allen, state: VA }]
+    careers_url: https://www.markel.com/careers
+    ats: { type: unknown }
+
+  - name: Genworth Financial
+    slug: genworth
+    aliases: ["Genworth", "Enact"]
+    segment: life-ltc
+    fortune_band: top1000
+    priority: low
+    hq: { city: Richmond, state: VA }
+    sites: [{ city: Richmond, state: VA }]
+    careers_url: https://www.genworth.com/careers
+    ats: { type: unknown }
+
+  - name: Elevance Health
+    slug: elevance
+    aliases: ["Anthem", "Anthem Blue Cross Blue Shield", "Carelon"]
+    segment: health
+    fortune_band: top100
+    priority: medium
+    hq: { city: Indianapolis, state: IN }
+    sites: [{ city: New York, state: NY }, { city: Norfolk, state: VA }]
+    careers_url: https://careers.elevancehealth.com
+    ats: { type: unknown }
+
+  - name: Centene Corporation
+    slug: centene
+    aliases: ["Centene", "WellCare"]
+    segment: health
+    fortune_band: top100
+    priority: low
+    hq: { city: St. Louis, state: MO }
+    sites: [{ city: Tampa, state: FL }, { city: New York, state: NY }]
+    careers_url: https://jobs.centene.com
+    ats: { type: unknown }
+
+  - name: UnitedHealth Group
+    slug: unitedhealth
+    aliases: ["UnitedHealthcare", "Optum", "UHG"]
+    segment: health
+    fortune_band: top100
+    priority: medium
+    hq: { city: Minnetonka, state: MN }
+    sites: [{ city: Hartford, state: CT }, { city: Boston, state: MA }]
+    careers_url: https://careers.unitedhealthgroup.com
+    ats: { type: unknown }
+
+  - name: GuideWell / Florida Blue
+    slug: guidewell
+    aliases: ["Florida Blue", "GuideWell Mutual Holding"]
+    segment: health
+    fortune_band: top500
+    priority: low
+    hq: { city: Jacksonville, state: FL }
+    sites: [{ city: Jacksonville, state: FL }]
+    careers_url: https://www.guidewell.com/careers
+    ats: { type: unknown }
+
+  - name: Aflac
+    slug: aflac
+    segment: supplemental-health
+    fortune_band: top250
+    priority: low
+    hq: { city: Columbus, state: GA }
+    sites: [{ city: Columbus, state: GA }, { city: New York, state: NY }]
+    careers_url: https://www.aflac.com/careers
+    ats: { type: unknown }
+
+  - name: Assurant
+    slug: assurant
+    segment: specialty
+    fortune_band: top500
+    priority: low
+    hq: { city: Atlanta, state: GA }
+    sites: [{ city: Atlanta, state: GA }, { city: New York, state: NY }]
+    careers_url: https://www.assurant.com/careers
+    ats: { type: unknown }
+
+  - name: Brighthouse Financial
+    slug: brighthouse
+    segment: life-annuity
+    fortune_band: top500
+    priority: low
+    hq: { city: Charlotte, state: NC }
+    sites: [{ city: Charlotte, state: NC }]
+    careers_url: https://www.brighthousefinancial.com/about/careers
+    ats: { type: unknown }
+
+  - name: Fidelity National Financial
+    slug: fnf
+    aliases: ["FNF", "F&G Annuities"]
+    segment: title-annuity
+    fortune_band: top500
+    priority: low
+    hq: { city: Jacksonville, state: FL }
+    sites: [{ city: Jacksonville, state: FL }]
+    careers_url: https://fnf.com/careers
+    ats: { type: unknown }
+
+  # ============== OUT OF REGION, KEPT FOR REMOTE / RELOCATION SIGNAL =========
+  - name: Progressive Insurance
+    slug: progressive
+    segment: p&c
+    fortune_band: top100
+    priority: low
+    hq: { city: Cleveland, state: OH }
+    sites: [{ city: Cleveland, state: OH }]
+    careers_url: https://www.progressive.com/careers
+    ats: { type: unknown }
+
+  - name: Nationwide
+    slug: nationwide
+    segment: p&c-life
+    fortune_band: top100
+    priority: low
+    hq: { city: Columbus, state: OH }
+    sites: [{ city: Columbus, state: OH }]
+    careers_url: https://nationwidecareers.com
+    ats: { type: unknown }
+
+  - name: Allstate
+    slug: allstate
+    segment: p&c
+    fortune_band: top100
+    priority: low
+    hq: { city: Northbrook, state: IL }
+    sites: [{ city: Northbrook, state: IL }]
+    careers_url: https://www.allstate.jobs
+    ats: { type: unknown }
+
+  - name: Cincinnati Financial
+    slug: cincinnati-financial
+    segment: p&c
+    fortune_band: top500
+    priority: low
+    hq: { city: Cincinnati, state: OH }
+    sites: [{ city: Cincinnati, state: OH }]
+    careers_url: https://www.cinfin.com/careers
+    ats: { type: unknown }
+
+  - name: Principal Financial Group
+    slug: principal
+    segment: retirement
+    fortune_band: top250
+    priority: low
+    hq: { city: Des Moines, state: IA }
+    sites: [{ city: Des Moines, state: IA }]
+    careers_url: https://www.principal.com/about-us/careers
+    ats: { type: unknown }
+
+  # ===================== INSURTECH / NON-F1000 WATCHLIST =====================
+  - name: Openly
+    slug: openly
+    segment: insurtech-p&c
+    fortune_band: outside
+    priority: low
+    hq: { city: Boston, state: MA }
+    sites: [{ city: Boston, state: MA }]
+    careers_url: https://openly.com/careers
+    ats: { type: greenhouse, token: openly }
+
+  - name: Lemonade
+    slug: lemonade
+    segment: insurtech
+    fortune_band: outside
+    priority: low
+    hq: { city: New York, state: NY }
+    sites: [{ city: New York, state: NY }]
+    careers_url: https://www.lemonade.com/careers
+    ats: { type: greenhouse, token: lemonade }
