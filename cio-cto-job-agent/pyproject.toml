@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cio-cto-job-agent"
+version = "0.1.0"
+description = "Finds CIO/CTO openings at east-coast insurance employers, ranked by travel burden from Portland, Maine."
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31", "PyYAML>=6.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+
+[tool.setuptools.packages.find]
+include = ["job_agent*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

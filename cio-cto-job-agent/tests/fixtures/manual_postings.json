@@ -1,0 +1,62 @@
+[
+  {
+    "title": "Chief Information Officer",
+    "company": "Unum Group",
+    "company_slug": "unum",
+    "location": "Portland, ME",
+    "url": "https://example.invalid/unum-cio",
+    "source": "fixture",
+    "posted_at": "2026-08-20",
+    "description": "Enterprise technology leadership for our disability and life insurance business."
+  },
+  {
+    "title": "Chief Technology Officer",
+    "company": "The Hartford",
+    "company_slug": "the-hartford",
+    "location": "Hartford, CT",
+    "url": "https://example.invalid/hartford-cto",
+    "source": "fixture",
+    "posted_at": "2026-08-18",
+    "description": "Lead technology across property and casualty underwriting and claims."
+  },
+  {
+    "title": "Chief Information Officer",
+    "company": "Aflac",
+    "company_slug": "aflac",
+    "location": "Columbus, GA",
+    "url": "https://example.invalid/aflac-cio",
+    "source": "fixture",
+    "posted_at": "2026-08-15",
+    "description": "Supplemental health insurance technology organization."
+  },
+  {
+    "title": "Chief Information Officer",
+    "company": "Allstate",
+    "company_slug": "allstate",
+    "location": "Northbrook, IL",
+    "url": "https://example.invalid/allstate-cio",
+    "source": "fixture",
+    "posted_at": "2026-08-19",
+    "description": "Property and casualty insurance."
+  },
+  {
+    "title": "Senior Software Engineer",
+    "company": "Liberty Mutual",
+    "company_slug": "liberty-mutual",
+    "location": "Boston, MA",
+    "url": "https://example.invalid/lm-swe",
+    "source": "fixture",
+    "posted_at": "2026-08-21",
+    "description": "Build claims services."
+  },
+  {
+    "title": "Head of Technology",
+    "company": "Amica Mutual Insurance",
+    "company_slug": "amica",
+    "location": "Lincoln, RI",
+    "url": "https://example.invalid/amica-hot",
+    "source": "fixture",
+    "posted_at": "2026-08-22",
+    "description": "Technology leadership for a personal lines carrier."
+  }
+]

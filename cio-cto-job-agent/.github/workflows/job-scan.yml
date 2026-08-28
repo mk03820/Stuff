@@ -1,0 +1,40 @@
+name: Weekly CIO/CTO scan
+
+on:
+  schedule:
+    - cron: "0 11 * * 1"   # Mondays, 7am US Eastern
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cio-cto-job-agent
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Restore what previous runs have already seen
+        uses: actions/cache@v4
+        with:
+          path: cio-cto-job-agent/state
+          key: job-agent-state-${{ github.run_id }}
+          restore-keys: job-agent-state-
+
+      - name: Scan
+        # No IMAP credentials in CI, so the email channel stays out of it.
+        run: python -m job_agent run --channel search_firms industry_boards company_boards manual
+
+      - name: Upload the digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: cio-cto-digest
+          path: cio-cto-job-agent/reports/
+          retention-days: 90

@@ -1,0 +1,10 @@
+# Run state and generated reports stay local
+state/          # sqlite state and any unparsed mail dumps
+reports/
+data/manual_postings.json
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/

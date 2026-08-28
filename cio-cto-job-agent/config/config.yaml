@@ -1,0 +1,179 @@
+# ---------------------------------------------------------------------------
+# CIO / CTO insurance search - tuning knobs. Everything the agent decides
+# comes from this file plus data/companies.yaml.
+# ---------------------------------------------------------------------------
+
+search:
+  # Titles that are the actual target. Regex, case-insensitive.
+  target_titles:
+    - '\bchief information officer\b'
+    - '\bchief technology officer\b'
+    - '\bchief digital (?:and |& )?information officer\b'
+    - '\bchief information (?:and |& )?technology officer\b'
+    - '\bchief technology (?:and |& )?information officer\b'
+    - '\bchief innovation (?:and |& )?technology officer\b'
+    - '\bc\.?i\.?o\.?\b'
+    - '\bc\.?t\.?o\.?\b'
+    - '\bcdio\b'
+    - '\bcito\b'
+  # Adjacent seats worth seeing, scored lower.
+  adjacent_titles:
+    - '\bchief digital officer\b'
+    - '\bchief data (?:and analytics )?officer\b'
+    - '\bchief (?:information )?security officer\b'
+    - '\bchief transformation officer\b'
+    - '\bchief architect\b'
+    - '\b(?:evp|svp|executive vice president|senior vice president)[^,]{0,40}\b(?:technology|information technology|digital|engineering)\b'
+    - '\bhead of (?:technology|information technology|digital)\b'
+    - '\bdeputy chief (?:information|technology) officer\b'
+  # Hard rejects: recruiter noise, individual contributors, vendor-side roles.
+  exclude_titles:
+    - '\b(?:intern|internship|co-?op|apprentice)\b'
+    - '\b(?:assistant|executive assistant|chief of staff) to the\b'
+    - '\b(?:advisory|consultant|consulting|account executive|sales|business development)\b'
+    - '\bcto office\b.*\b(?:engineer|analyst|manager)\b'
+    - '\b(?:cio|cto)\s+(?:advisor|advisory|whisperer|coach)\b'
+    - '\b(?:director|manager|analyst|engineer|architect|specialist),? reporting to\b'
+  # Words that mark a posting as genuinely insurance-side.
+  industry_terms:
+    - insurance
+    - insurer
+    - carrier
+    - underwriting
+    - underwriter
+    - actuarial
+    - actuary
+    - claims
+    - policyholder
+    - reinsurance
+    - annuity
+    - annuities
+    - property (?:and|&) casualty
+    - p\s?&\s?c
+    - life (?:and|&) (?:health|annuity)
+    - specialty lines
+    - brokerage
+    - broker
+    - risk management
+    - benefits administration
+    - health plan
+  # Anything here disqualifies a posting even if the title matches.
+  exclude_terms:
+    - staffing agency
+    - unpaid
+  # A CIO seat at a robotics startup is not this search. Postings with no
+  # insurance signal at all are dropped rather than merely down-ranked.
+  min_industry_score: 0.30
+  max_age_days: 45          # ignore postings older than this when a date is given
+  min_score: 0.55           # cutoff for the main report
+  watchlist_score: 0.40     # below main cutoff but still worth eyeballing
+
+travel:
+  # Dover, NH - home. Every drive time is measured from here.
+  home_anchor: [43.1979, -70.8737]
+  home_label: "Dover"
+  # Boston, MA - the far pole of the daily-drive corridor.
+  secondary_anchor: [42.3601, -71.0589]
+  secondary_label: "Boston"
+  # Polyline: Portland -> Dover -> Boston. Dover sits in the middle of the
+  # corridor, so both poles are inside an hour and change.
+  commute_corridor:
+    - [43.6591, -70.2568]
+    - [43.1979, -70.8737]
+    - [42.3601, -71.0589]
+  # Polyline: Boston -> Providence -> Hartford (the overnight band).
+  overnight_corridor:
+    - [42.3601, -71.0589]
+    - [41.8240, -71.4128]
+    - [41.7658, -72.6734]
+  commute_corridor_miles: 40      # band around the Portland-Dover-Boston line
+  # ...and it still has to be an actual day trip. Both tests must pass, which is
+  # what keeps Providence (close to Boston, two hours from Dover) out of Tier 1.
+  commute_max_drive_minutes: 90
+  overnight_corridor_miles: 55    # band around the Boston-Hartford line
+  overnight_max_miles: 175        # straight-line from either anchor
+  road_factor: 1.20               # straight-line miles -> road miles
+  avg_mph: 58                     # mostly interstate at these distances
+  in_scope_states:
+    [me, nh, vt, ma, ri, ct, ny, nj, pa, de, md, dc, va, nc, sc, ga, fl]
+  tier_labels:
+    commute: "Tier 1 - daily drive from Dover (Portland/Boston corridor)"
+    drive_overnight: "Tier 2 - drive + hotel (Boston/Hartford band)"
+    fly: "Tier 3 - fly + hotel (east coast, hybrid cadence)"
+    remote: "Remote - confirm the office cadence"
+    unknown: "Location unclear - review"
+    out_of_scope: "Out of scope"
+
+scoring:
+  weights:
+    title: 0.35
+    geo: 0.30
+    industry: 0.20
+    company: 0.15
+  title_scores:
+    target: 1.0
+    adjacent: 0.55
+  geo_scores:
+    commute: 1.0
+    drive_overnight: 0.80
+    fly: 0.50
+    remote: 0.70
+    unknown: 0.25
+    out_of_scope: 0.0
+  company_scores:          # by Fortune band (see data/companies.yaml)
+    top100: 1.00
+    top250: 0.95
+    top500: 0.90
+    top1000: 0.80
+  unranked_registry_score: 0.45   # in the registry, outside/unconfirmed on the Fortune 1000
+  unknown_company_score: 0.20     # employer not in the registry at all
+  # Retained searches are usually posted without naming the client ("our client,
+  # a leading P&C carrier"). Scoring those like an unknown employer would bury
+  # exactly the roles this search is after, so a confidential posting from a
+  # search firm gets a floor instead - and is flagged as undisclosed.
+  confidential_client_score: 0.55
+  fortune_mention_score: 0.85     # posting itself says Fortune 100/500/1000
+  require_fortune_1000: false     # true = drop non-Fortune employers entirely
+  bonuses:
+    hq_role: 0.05                 # posting sits at the company's HQ
+    divisional_penalty: -0.10     # "divisional"/"regional" CIO, not the top seat
+
+# Which channels a run pulls from. Company boards are the ground truth for the
+# minority of executive roles that get posted; search firms and the inbox are
+# where most of them actually surface.
+channels:
+  company_boards: true
+  search_firms: true
+  industry_boards: true
+  email: true          # also requires email.enabled and the IMAP env vars
+  manual: true
+
+email:
+  enabled: false       # flip to true once the env vars below are set
+  folder: "Job Alerts" # a dedicated folder keeps the parse surface small
+  lookback_days: 14
+  host_env: JOB_AGENT_IMAP_HOST
+  user_env: JOB_AGENT_IMAP_USER
+  password_env: JOB_AGENT_IMAP_PASSWORD
+  save_unparsed: true  # write anything unparseable to state/unparsed/
+  # Only mail from these senders is parsed. Add your recruiters as you build
+  # relationships; leave empty to parse everything in the folder.
+  senders:
+    - linkedin.com
+    - jobalerts-noreply@linkedin.com
+    - jobs-noreply@linkedin.com
+
+output:
+  directory: reports
+  formats: [markdown, json, html]
+  group_by_tier: true
+  include_watchlist: true
+
+sources:
+  # Per-run guardrails for the ATS adapters.
+  request_timeout_seconds: 20
+  max_retries: 2
+  retry_backoff_seconds: 2
+  polite_delay_seconds: 0.7
+  user_agent: "cio-cto-job-agent/0.1 (personal job search; contact via repo owner)"
+  keyword_queries: ["chief information officer", "chief technology officer", "CIO", "CTO"]
